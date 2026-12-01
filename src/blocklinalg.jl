@@ -405,7 +405,5 @@ end
 _inv(::AbstractBlockLayout, axes, A) = BlockArray(inv(BlockedArray(A)))
 
 for op in (:exp, :log, :sqrt)
-    @eval begin
-       $op(A::BlockedMatrix) = BlockedMatrix($op(A.blocks), axes(A))
-    end
+    @eval Base.$op(A::BlockedMatrix) = BlockedMatrix($op(A.blocks), axes(A))
 end

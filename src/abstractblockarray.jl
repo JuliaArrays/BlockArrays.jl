@@ -195,6 +195,12 @@ false
     block_arr
 end
 
+@propagate_inbounds function setindex!(block_arr::AbstractBlockMatrix{T}, λ::UniformScaling, row::Block{1}, col::Block{1}) where T
+    @boundscheck blockcheckbounds(block_arr, row, col)
+    copyto!(view(block_arr, row, col), UniformScaling(convert(T, λ.λ)))
+    return block_arr
+end
+
 @propagate_inbounds function setindex!(block_arr::AbstractBlockArray{T,N}, v, blockindex::BlockIndex{N}) where {T,N}
     view(block_arr, block(blockindex))[blockindex.α...] = v
     block_arr

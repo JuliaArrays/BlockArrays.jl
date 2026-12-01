@@ -13,10 +13,9 @@ end
 _blockslice(B, a::AbstractUnitRange) = BlockSlice(B, a)
 _blockslice(B, a) = NoncontiguousBlockSlice(B, a)
 
-# Allow `ones(2)[Block(1)[1:1], Block(1)[1:1]]` which is
-# similar to `ones(2)[1:1, 1:1]`.
-# Need to check the length of I in case its empty
-unblock(A, ::Tuple{}, I) = BlockSlice(first(I),Base.OneTo(length(I[1])))
+# A whole-block index into an extra dimension must select its implicit singleton block.
+@inline unblock(A, ::Tuple{}, I::Tuple{Block{1},Vararg}) = unblock(A, (Base.OneTo(1),), I)
+unblock(A, ::Tuple{}, I) = BlockSlice(first(I), Base.OneTo(length(I[1])))
 
 # For non-blocked axes (e.g. Base.OneTo), decompose BlockIndices into
 # block-level indexing + sub-indexing to avoid the need for

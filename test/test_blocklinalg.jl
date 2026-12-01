@@ -57,6 +57,17 @@ bview(a, b) = Base.invoke(view, Tuple{AbstractArray,Any}, a, b)
         @test LinearAlgebra.norm2(emptyblocks) === 0.0
     end
 
+    @testset "BlockedMatrix functions" begin
+        data = [2.0 1 0; 0 3 1; 0 0 4]
+        A = BlockedMatrix(data, [1,2], [2,1])
+        for f in (exp, log, sqrt)
+            B = f(A)
+            @test B isa BlockedMatrix
+            @test blockisequal(axes(B), axes(A))
+            @test Matrix(B) ≈ f(data)
+        end
+    end
+
     @testset "BlockArray scalar * matrix" begin
         A = BlockArray{Float64}(randn(6,6), fill(2,3), 1:3)
         @test 2A == A*2 == 2Matrix(A)
