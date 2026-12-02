@@ -136,6 +136,12 @@ using BlockArrays.FirstStepRange
         @test Block.(2:5) == [Block(2),Block(3),Block(4),Block(5)]
         b = Block.(2:5)
         @test Int.(b) === 2:5
+        @test Integer.(b) === 2:5
+        @test Int32.(b) === Int32(2):Int32(5)
+        @test Int.(Block.(Base.OneTo(Int16(5)))) === Base.OneTo(5)
+        @test UInt8.(Block.(2:1)) === UInt8(2):UInt8(1)
+        @test Bool.(Block.(0:1)) == Bool[false, true]
+        @test_throws InexactError UInt8.(Block.(255:256))
         @test Base.OneTo.(1:5) isa Vector{Base.OneTo{Int}} #98
         @test Base.OneTo(5)[Block.(1:1)] === Base.OneTo(5)
         @test Base.OneTo(1)[[Block(1)]] == [Base.OneTo(1)]

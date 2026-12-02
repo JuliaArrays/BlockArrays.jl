@@ -629,6 +629,27 @@ end
         @test Bv[Block()] == Bv[] == 0
         @test Bv[Block(1)] == Bv
         @test Bv[Block(1,1)] == zeros(1,1)
+        for v in (Bv, BlockedVector([0.0], [1]))
+            @test v[Block(1,1)] == zeros(1,1)
+            @test_throws BlockBoundsError v[Block(1,2)]
+            @test_throws BlockBoundsError view(v, Block(1), Block(2))
+        end
+
+        @testset "UniformScaling assignment" begin
+            A = BlockMatrix{Int}(undef_blocks, [2,1], [2,3])
+            A[Block(1,1)] = I
+            A[Block(1), Block(2)] = 2I
+            @test A[Block(1,1)] == [1 0; 0 1]
+            @test A[Block(1,2)] == [2 0 0; 0 2 0]
+            @test_throws BlockBoundsError A[Block(1,3)] = I
+
+            storage = ones(Int, 3, 5)
+            B = BlockedMatrix(storage, [2,1], [2,3])
+            B[Block(1,1)] = I
+            B[Block(1), Block(2)] = 2I
+            @test storage == [1 0 2 0 0; 0 1 0 2 0; 1 1 1 1 1]
+            @test_throws BlockBoundsError B[Block(1,3)] = I
+        end
 
         BA_2 = BlockArray(undef_blocks, Matrix{Float64}, [1,2], [3,4])
         a_2 = rand(1,4)

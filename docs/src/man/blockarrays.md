@@ -31,6 +31,27 @@ julia> block_array_sparse = BlockArray(S, [1,3], [2,3])
 ```
 
 
+## Creating block-diagonal arrays
+
+Pass the diagonal blocks to `Diagonal` from `LinearAlgebra`, then use
+[`mortar`](@ref) to assemble them into a block matrix. The diagonal blocks
+can have different sizes. The off-diagonal blocks are zero.
+
+```jldoctest
+julia> using LinearAlgebra
+
+julia> A = mortar(Diagonal([[1 2; 3 4], fill(5, 1, 1)]));
+
+julia> blocksize(A)
+(2, 2)
+
+julia> Matrix(A)
+3×3 Matrix{Int64}:
+ 1  2  0
+ 3  4  0
+ 0  0  5
+```
+
 ## Creating uninitialized `BlockArray`s
 
 A block array can be created with uninitialized values (but initialized blocks) using the

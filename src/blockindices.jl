@@ -534,7 +534,12 @@ BlockRange(B::AbstractArray) = BlockRange(blockaxes(B))
 (:)(start::Block{1}, stop::Block{1}) = BlockRange((first(start.n):first(stop.n),))
 (:)(start::Block, stop::Block) = throw(ArgumentError("Use `BlockRange` to construct a cartesian range of blocks"))
 broadcasted(::DefaultArrayStyle{1}, ::Type{Block}, r::AbstractUnitRange) = BlockRange((r,))
-broadcasted(::DefaultArrayStyle{1}, ::Type{<:Integer}, block_range::BlockRange{1}) = first(block_range.indices)
+function broadcasted(::DefaultArrayStyle{1}, ::Type{T}, block_range::BlockRange{1}) where {T<:Integer}
+    indices = first(block_range.indices)
+    return eltype(indices) <: T ? indices : convert(AbstractUnitRange{T}, indices)
+end
+broadcasted(::DefaultArrayStyle{1}, ::Type{Bool}, block_range::BlockRange{1}) =
+    Bool.(first(block_range.indices))
 broadcasted(::DefaultArrayStyle{0}, type::Type{<:Integer}, block::Block{1}) = type(block)
 
 

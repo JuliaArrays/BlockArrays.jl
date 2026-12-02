@@ -526,6 +526,12 @@ end
     return block_arr
 end
 
+@propagate_inbounds function setindex!(block_arr::BlockMatrix{T}, λ::UniformScaling, row::Block{1}, col::Block{1}) where T
+    @boundscheck blockcheckbounds(block_arr, row, col)
+    dims = length.(getindex.(axes(block_arr), (row, col)))
+    return setindex!(block_arr, Matrix{T}(λ, dims...), row, col)
+end
+
 Base.dataids(arr::BlockArray) = (dataids(arr.blocks)..., dataids(arr.axes)...)
 # This is not entirely valid.  In principle, we have to concatenate
 # all dataids of all blocks.  However, it makes `dataids` non-inferable.
