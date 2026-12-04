@@ -115,11 +115,23 @@ BlockedArray(x::Number, ::Tuple{}) = x  # zero dimensional
 @inline BlockedArray{T}(blocks::BlockedArray, baxes::BS) where {T,N,BS<:Tuple{Vararg{AbstractUnitRange{<:Integer},N}}} =
     BlockedArray{T}(blocks.blocks, baxes)
 
+# blocked axes for `blocks` with the given block sizes, which must add up to the
+# size of `blocks` in each dimension, as in `BlockArray(arr, block_sizes...)`
+function _blockedrange_checked(blocks::AbstractArray{<:Any, N}, block_sizes::NTuple{N, AbstractVector{<:Integer}}) where N
+    baxes = map(blockedrange, block_sizes)
+    for i in 1:N
+        if length(baxes[i]) != size(blocks, i)
+            throw(DimensionMismatch("block size for dimension $i: $(block_sizes[i]) does not sum to the array size: $(size(blocks, i))"))
+        end
+    end
+    return baxes
+end
+
 BlockedArray(blocks::AbstractArray{T, N}, block_sizes::Vararg{AbstractVector{<:Integer}, N}) where {T, N} =
-    BlockedArray(blocks, map(blockedrange,block_sizes))
+    BlockedArray(blocks, _blockedrange_checked(blocks, block_sizes))
 
 BlockedArray{T}(blocks::AbstractArray{<:Any, N}, block_sizes::Vararg{AbstractVector{<:Integer}, N}) where {T, N} =
-    BlockedArray{T}(blocks, map(blockedrange,block_sizes))
+    BlockedArray{T}(blocks, _blockedrange_checked(blocks, block_sizes))
 
 BlockedArray{T, N}(blocks::AbstractArray{<:Any, N}, baxes::Tuple{Vararg{AbstractUnitRange{<:Integer},N}}) where {T, N} =
     BlockedArray{T}(blocks, baxes)
