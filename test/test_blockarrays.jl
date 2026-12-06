@@ -198,7 +198,13 @@ end
             @test all(iszero, ret)
 
             A = [1,2,3,4,5,6]
-            @test_throws BoundsError BlockedArray(A,10:20)
+            @test_throws DimensionMismatch BlockedArray(A,10:20)
+            # block sizes that don't add up to the array size (issue #181)
+            @test_throws DimensionMismatch BlockedArray(A, [1,3])
+            @test_throws DimensionMismatch BlockedVector(A, [1,3])
+            @test_throws DimensionMismatch BlockedArray{Float64}(A, [1,3])
+            @test_throws DimensionMismatch BlockedArray(randn(3,3), [1,1], [2,1])
+            @test_throws DimensionMismatch BlockedMatrix(randn(3,3), [1,2], [2,2])
             @test A == BlockedArray(A, 1:3) == BlockedArray{Int}(A, 1:3) ==
                 BlockedArray(A, (blockedrange(1:3),)) == BlockedArray{Int}(A, (blockedrange(1:3),)) ==
                 BlockedArray{Float64}(A, 1:3)

@@ -297,7 +297,7 @@ using StaticArrays
     end
 
     @testset "adjtrans" begin
-        a = BlockedArray(randn(6), [2,3])
+        a = BlockedArray(randn(5), [2,3])
         b = BlockArray(a)
 
         @test Base.BroadcastStyle(typeof(a')) isa BlockArrays.BlockedStyle{2}
@@ -312,7 +312,7 @@ using StaticArrays
 
     @testset "subarray" begin
         @testset "vector" begin
-            a = BlockedArray(randn(6), [2,3])
+            a = BlockedArray(randn(5), [2,3])
             b = BlockArray(a)
 
             v = view(a,Block.(1:2))
@@ -327,7 +327,7 @@ using StaticArrays
         end
 
         @testset "matrix" begin
-            A = BlockedArray(randn(6,3), [2,3],[1,2])
+            A = BlockedArray(randn(5,3), [2,3],[1,2])
             B = BlockArray(A)
 
             v = view(A,1:3,Block.(1:2))
