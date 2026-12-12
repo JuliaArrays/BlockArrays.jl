@@ -163,6 +163,11 @@ function _copyto!(_, ::AbstractBlockLayout, dest::AbstractMatrix, src::AbstractM
     dest
 end
 
+# A view of a single block of a BlockArray has the layout of that block but not its
+# block axes, so the method above sees a single block and copies it onto itself
+# forever (#186). Copy from the stored block instead.
+_copyto!(_, ::AbstractBlockLayout, dest::AbstractMatrix, src::SubArray{<:Any,2,<:BlockArray,<:NTuple{2,BlockSlice1}}) =
+    copyto!(dest, blocks(parent(src))[Int.(block.(parentindices(src)))...])
 
 ####
 # l/rmul!
