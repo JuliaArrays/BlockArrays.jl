@@ -2,6 +2,7 @@ module TestBlockViews
 
 using BlockArrays, ArrayLayouts, Test
 using FillArrays
+using LinearAlgebra: diagind
 import BlockArrays: BlockedLogicalIndex, NoncontiguousBlockSlice
 import Base: LogicalIndex
 
@@ -9,6 +10,47 @@ import Base: LogicalIndex
 bview(a, b) = Base.invoke(view, Tuple{AbstractArray,Any}, a, b)
 
 @testset "Block Views" begin
+    @testset "linear views of a BlockMatrix" begin
+        expected = reshape(collect(1:16), 4, 4)
+        A = BlockArray(copy(expected), [2, 2], [2, 2])
+        d = view(A, diagind(A))
+        d[3] = -1
+        expected[3, 3] = -1
+        @test A == expected
+
+        A[[6, 11, 1]] .= view(A, [1, 6, 11])
+        expected[[6, 11, 1]] = expected[[1, 6, 11]]
+        @test A == expected
+
+        A[diagind(A)] .= 0
+        expected[diagind(expected)] .= 0
+        @test A == expected
+        A[1, 1] = 7
+        @test d[1] == 7
+
+        s = view(view(A, :), Block(1)[3:6])
+        @test s == expected[3:6]
+        s[3] = -2
+        @test A[1, 2] == -2
+    end
+
+    @testset "overlapping linear views with unallocated blocks" begin
+        A = BlockArray{Int}(undef_blocks, [1, 2], [2, 3])
+        top = [1 4]
+        bottom = [8 11 14; 9 12 15]
+        A[Block(1, 1)] = top
+        A[Block(2, 2)] = bottom
+
+        v = view(A, [15, 4, 8, 12])
+        @test v == [15, 4, 8, 12]
+        v .= view(A, [4, 8, 12, 15])
+        @test top == [1 8]
+        @test bottom == [12 11 14; 9 15 4]
+        @test !isassigned(blocks(A), 1, 2)
+        @test !isassigned(blocks(A), 2, 1)
+        @test_throws BoundsError view(A, [16])
+    end
+
     @testset "block slice" begin
         A = BlockedArray(1:6,1:3)
         b = parentindices(bview(A, Block(2)))[1] # A BlockSlice

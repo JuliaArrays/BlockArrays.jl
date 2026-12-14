@@ -134,6 +134,10 @@ checkindex(::Type{Bool}, inds::AbstractUnitRange, i::BlockedLogicalIndex) = chec
 @inline ensure_indexable(I::Tuple{BlockedLogicalIndex,Vararg{Any}}) =
     (blockcollect(I[1]), ensure_indexable(tail(I))...)
 
+# A linear view must reach the original tiles when Base flattens its parent.
+Base._maybe_reshape_parent(A::BlockArray, ::Tuple{Bool}) = Base._reshape(A, (Int(length(A)),))
+Base._maybe_reshape_parent(A::BlockVector, ::Tuple{Bool}) = A
+
 @propagate_inbounds reindex(idxs::Tuple{BlockSlice{<:BlockRange}, Vararg{Any}},
         subidxs::Tuple{BlockSlice{<:BlockIndices}, Vararg{Any}}) =
     (BlockSlice(BlockIndices(Block(idxs[1].block.indices[1][Int(subidxs[1].block.block)]),
@@ -173,6 +177,8 @@ end
 @propagate_inbounds  function Base.unsafe_view(
         A::ReshapedArray{<:Any, N, <:AbstractBlockArray{<:Any, M}},
         I::Vararg{BlockSlice{<:BlockIndices{1}}, N}) where {N, M}
+    # A slice across collapsed dimensions uses coordinates in the reshaped array.
+    N < M && return SubArray(A, map(_indices, I))
     # Note: assuming that I[M+1:end] are verified to be singletons
     return reshape(view(A.parent, I[1:M]...), Val(N))
 end
