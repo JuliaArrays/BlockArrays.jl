@@ -397,6 +397,18 @@ bview(a, b) = Base.invoke(view, Tuple{AbstractArray,Any}, a, b)
         @test checkindex(Bool, 1:6, bl)
         @test !checkindex(Bool, 1:5, bl)
     end
+
+    @testset "copy a view of a block that is itself a block array (#186)" begin
+        m = mortar([mortar([fill(10i + j + k, 1, j) for k = 1:i, _ = 1:1]) for i = 2:4, j = 3:5])
+        V = blocks(view(m, Block(2), :))[1, 3]
+        @test V isa SubArray
+        @test Matrix(V) == Matrix(m[Block(2, 3)]) == Matrix(m)[3:5, 8:12]
+        @test copyto!(zeros(Int, 3, 5), V) == Matrix(V)
+
+        eachblockrow(x) = (view(x, b, :) for b in blockaxes(x, 1))
+        m_f = mortar(reduce(vcat, blocks.(eachblockrow(m))))
+        @test Matrix(m_f) == Matrix(m)
+    end
 end
 
 end # module
