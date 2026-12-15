@@ -416,6 +416,21 @@ convert(::Type{BlockArray}, A::AbstractArray{T, N}) where {T,N} =
 
 copy(A::BlockArray) = _BlockArray(map(copy,A.blocks), A.axes)
 
+# Base makes an unaliased copy of the parent when assigning between overlapping views.
+function Base.unaliascopy(A::BlockArray{T,N,<:Array}) where {T,N}
+    bs = A.blocks
+    if all(i -> isassigned(bs, i), eachindex(bs))
+        return invoke(Base.unaliascopy, Tuple{AbstractArray}, A)
+    end
+    dest = copy(bs)
+    for i in eachindex(dest)
+        if isassigned(dest, i)
+            dest[i] = Base.unaliascopy(dest[i])
+        end
+    end
+    return _BlockArray(dest, A.axes)
+end
+
 ################################
 # AbstractBlockArray Interface #
 ################################
