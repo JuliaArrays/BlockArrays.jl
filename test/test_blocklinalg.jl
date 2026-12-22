@@ -6,6 +6,14 @@ import ArrayLayouts: DenseRowMajor, ColumnMajor, StridedLayout
 
 bview(a, b) = Base.invoke(view, Tuple{AbstractArray,Any}, a, b)
 
+# a vector which supports dot but not indexing
+struct NoGetindex <: AbstractVector{Float64}
+    data::Vector{Float64}
+end
+Base.size(v::NoGetindex) = size(v.data)
+Base.getindex(::NoGetindex, ::Int) = error("not supported")
+LinearAlgebra.dot(a::NoGetindex, b::NoGetindex) = dot(a.data, b.data)
+
 @testset "Linear Algebra" begin
     @testset "zerodim" begin
     a = BlockArray{Float64}(2*ones())
@@ -313,6 +321,46 @@ bview(a, b) = Base.invoke(view, Tuple{AbstractArray,Any}, a, b)
         @test mul!(view(copy(C),:,1:3), A, B̃, 1, 2) ≈ A*B + 2C
         @test mul!(view(copy(C),:,1:3), Ã, B, 1, 2) ≈ A*B + 2C
         @test mul!(view(copy(C),:,1:3), Ã, B̃, 1, 2) ≈ A*B + 2C
+    end
+
+    @testset "dot (#389)" begin
+        @testset for T in (Int, Float64, ComplexF64)
+            data = rand(T == Int ? (-9:9) : T, 6, 5)
+            for (x, blocksizes) in ((data[:,1], (([1,0,2,3],), ([2,4,0],), (1:3,))),
+                                    (data, (([1,0,2,3], [2,3]), ([2,4,0], [2,3]), ([6], [1,4]))))
+                y = reverse(x)
+                for bs in blocksizes
+                    X = BlockArray(x, bs...)
+                    @test @inferred(dot(X, y)) ≈ dot(x, y)
+                    @test @inferred(dot(y, X)) ≈ dot(y, x)
+                    for bs2 in blocksizes
+                        @test @inferred(dot(X, BlockArray(y, bs2...))) ≈ dot(x, y)
+                        @test dot(X, BlockedArray(y, bs2...)) ≈ dot(x, y)
+                    end
+                end
+            end
+        end
+
+        # blocks are not indexed
+        x = mortar([NoGetindex(rand(2)), NoGetindex(rand(3))])
+        @test dot(x, x) ≈ sum(norm(b.data)^2 for b in blocks(x))
+
+        a = BlockArray(1:6, [2,4])
+        @test_throws DimensionMismatch dot(a, 1:5)
+        @test_throws DimensionMismatch dot(a, BlockArray(1:5, [2,3]))
+        # only the lengths have to match, as for other arrays
+        A = BlockArray(reshape(1:6, 2, 3), [1,1], [2,1])
+        @test dot(A, a) == dot(1:6, 1:6)
+        # axes which don't start at 1
+        o(first, blocksizes) = mortar([rand(n) for n in blocksizes], (blockedrange(first, blocksizes),))
+        u = o(3, [2,3])
+        for v in (o(3, [2,3]), o(3, [0,1,4]), o(5, [1,4]))
+            @test dot(u, v) ≈ dot(collect(u), collect(v))
+        end
+        e = BlockArray(Float64[], Int[])
+        @test dot(e, e) === 0.0
+        z = BlockArray{Float64}(2*ones())
+        @test dot(z, z) == 4
     end
 end
 
