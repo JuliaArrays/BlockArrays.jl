@@ -190,6 +190,39 @@ function materialize!(L::Rmul{<:AbstractBlockLayout,ScalarLayout})
     block_array
 end
 
+#####
+# dot
+#####
+
+# Pairs of indices of the pieces where both a and b are within a single block
+function _commonblocks(a::AbstractUnitRange{<:Integer}, b::AbstractUnitRange{<:Integer})
+    lasts = filter(≥(first(a)), sortedunion(blocklasts(a), blocklasts(b)))
+    firsts = [first(a); lasts[1:end-1] .+ 1]
+    return map(firsts, lasts) do f, l
+        I, J = findblockindex(a, f), findblockindex(b, f)
+        block(I)[blockindex(I) .+ (0:l-f)], block(J)[blockindex(J) .+ (0:l-f)]
+    end
+end
+
+# Sum the dots of the blocks, which avoids looking up the block of each entry
+function _blockdot(A, B)
+    if size(A) ≠ size(B) || map(first, axes(A)) ≠ map(first, axes(B)) || isempty(A)
+        return invoke(dot, Tuple{AbstractArray,AbstractArray}, A, B)
+    elseif blockisequal(axes(A), axes(B))
+        Ks = Iterators.product(blockaxes(A)...)
+        return mapreduce(+, Iterators.filter(K -> !isempty(view(A, K...)), Ks)) do K
+            dot(view(A, K...), view(B, K...))
+        end
+    else
+        KJs = Iterators.product(map(_commonblocks, axes(A), axes(B))...)
+        return mapreduce(KJ -> dot(view(A, map(first, KJ)...), view(B, map(last, KJ)...)), +, KJs)
+    end
+end
+
+copy(D::Dot{<:BlockLayout,<:BlockLayout,<:BlockArray,<:BlockArray}) = _blockdot(D.A, D.B)
+copy(D::Dot{<:BlockLayout,<:AbstractStridedLayout,<:BlockArray}) = _blockdot(D.A, D.B)
+copy(D::Dot{<:AbstractStridedLayout,<:BlockLayout,<:AbstractArray,<:BlockArray}) = _blockdot(D.A, D.B)
+
 #############
 # BLAS overrides
 #############
